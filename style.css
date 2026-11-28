@@ -119,6 +119,37 @@ h1 {
   padding: 8px 12px;
 }
 
+.voice-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 20px; font-weight: 700; color: var(--muted); }
+.voice-row select {
+  font: inherit;
+  font-size: 18px;
+  color: var(--ink);
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid #e2dcc8;
+  background: #fff;
+  max-width: 60vw;
+}
+.round-btn {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  border: 0;
+  background: #fff;
+  font-size: 22px;
+  box-shadow: 0 3px 0 #ddd;
+}
+.help {
+  background: #fff;
+  border-radius: 20px;
+  padding: 14px 22px;
+  font-size: 17px;
+  max-width: 560px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.help p { margin: 0 0 6px; }
+.help ol { margin: 0; padding-left: 22px; line-height: 1.5; }
+
 /* Oefenen */
 .bar {
   width: 100%;

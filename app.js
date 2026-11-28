@@ -18,7 +18,6 @@
     retryIndex: 0,
     retryCorrect: 0,
     stillWrong: [],
-    listenAttempts: 0,
     token: 0,           // verandert bij elke nieuwe som; oude callbacks negeren
     kbValue: '',
     busy: false         // true terwijl feedback getoond wordt
@@ -150,17 +149,60 @@
   }
 
   /* ---------- Voorlezen ---------- */
+  var VOICE_KEY = 'maaltafels.stem';
   var voice = null;
-  function pickVoice() {
-    if (!('speechSynthesis' in window)) return;
-    var voices = speechSynthesis.getVoices();
-    var norm = function (v) { return (v.lang || '').replace('_', '-').toLowerCase(); };
-    voice = voices.filter(function (v) { return norm(v) === 'nl-be'; })[0] ||
-            voices.filter(function (v) { return norm(v).indexOf('nl') === 0; })[0] || null;
+  var dutchVoices = [];
+
+  function langOf(v) { return (v.lang || '').replace('_', '-').toLowerCase(); }
+  // Hogere score = natuurlijker. Op de iPad heten betere stemmen bv. "Ellen (verbeterd)".
+  function voiceScore(v) {
+    var id = (v.name + ' ' + v.voiceURI).toLowerCase();
+    var s = 0;
+    if (/premium/.test(id)) s += 30;
+    if (/enhanced|verbeterd|erweitert|améliorée|neural|natural/.test(id)) s += 20;
+    if (/compact|eloquence|espeak/.test(id)) s -= 10;
+    if (langOf(v) === 'nl-be') s += 5;
+    return s;
   }
+
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    dutchVoices = speechSynthesis.getVoices()
+      .filter(function (v) { return langOf(v).indexOf('nl') === 0; })
+      // Eloquence-stemmen (Grandma, Rocko, ...) klinken heel robotachtig
+      .filter(function (v) { return !/eloquence/i.test(v.voiceURI); })
+      .sort(function (a, b) { return voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name); });
+
+    var saved = null;
+    try { saved = localStorage.getItem(VOICE_KEY); } catch (e) { /* negeren */ }
+    voice = dutchVoices.filter(function (v) { return v.voiceURI === saved; })[0] || dutchVoices[0] || null;
+    renderVoices();
+  }
+
+  function renderVoices() {
+    var sel = $('voiceSelect');
+    if (!sel) return;
+    sel.innerHTML = '';
+    if (dutchVoices.length === 0) {
+      var o = document.createElement('option');
+      o.textContent = 'Standaardstem';
+      sel.appendChild(o);
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    dutchVoices.forEach(function (v) {
+      var opt = document.createElement('option');
+      opt.value = v.voiceURI;
+      opt.textContent = v.name + (langOf(v) === 'nl-be' ? ' (Vlaams)' : ' (Nederlands)');
+      if (voice && v.voiceURI === voice.voiceURI) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
   if ('speechSynthesis' in window) {
-    pickVoice();
-    speechSynthesis.onvoiceschanged = pickVoice;
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
   }
 
   function speak(text) {
@@ -179,7 +221,7 @@
         var u = new SpeechSynthesisUtterance(text);
         u.lang = voice ? voice.lang : 'nl-BE';
         if (voice) u.voice = voice;
-        u.rate = 0.9;
+        u.rate = 0.95;
         u.onend = finish;
         u.onerror = finish;
         // vangnet: sommige iPads sturen geen 'onend'
@@ -206,7 +248,7 @@
     $('micBtn').classList.toggle('listening', on);
     if (on) {
       $('micBtn').classList.remove('attention');
-      setStatus('Ik luister…');
+      setStatus('Ik luister… zeg je antwoord');
     }
   }
 
@@ -287,12 +329,7 @@
         needTap('Geen internet voor spraak. Tik op de microfoon of typ.');
         return;
       }
-      if (state.listenAttempts < 2) {
-        state.listenAttempts++;
-        setTimeout(function () { if (myToken === state.token && !state.busy) listen(); }, 250);
-      } else {
-        needTap();
-      }
+      needTap('Ik verstond je niet. Tik nog eens op de microfoon.');
     };
 
     try {
@@ -304,11 +341,16 @@
     }
   }
 
+  // Alleen luisteren als hij op de microfoon tikt. Nog eens tikken = stoppen.
   $('micBtn').addEventListener('click', function () {
     if (state.busy || !state.current) return;
     unlockAudio();
+    if (rec) {
+      stopListening();
+      needTap();
+      return;
+    }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    state.listenAttempts = 0;
     listen();
   });
 
@@ -346,7 +388,6 @@
   function askCurrent() {
     state.token++;
     state.busy = false;
-    state.listenAttempts = 0;
     state.kbValue = '';
     renderKb();
     var q = state.current;
@@ -361,7 +402,7 @@
 
     var myToken = state.token;
     speak('Hoeveel is ' + q.speak + '?').then(function () {
-      if (myToken === state.token && !state.busy) listen();
+      if (myToken === state.token && !state.busy && !rec) needTap();
     });
   }
 
@@ -498,7 +539,7 @@
     stopListening();
     var myToken = state.token;
     speak('Hoeveel is ' + state.current.speak + '?').then(function () {
-      if (myToken === state.token && !state.busy) { state.listenAttempts = 0; listen(); }
+      if (myToken === state.token && !state.busy && !rec) needTap();
     });
   });
 
@@ -548,6 +589,19 @@
     }
     setTimeout(function () { box.innerHTML = ''; }, 6000);
   }
+
+  /* ---------- Stemkeuze ---------- */
+  $('voiceSelect').addEventListener('change', function (e) {
+    voice = dutchVoices.filter(function (v) { return v.voiceURI === e.target.value; })[0] || voice;
+    try { localStorage.setItem(VOICE_KEY, e.target.value); } catch (err) { /* negeren */ }
+    speak('Hoeveel is drie keer vier?');
+  });
+  $('voiceTest').addEventListener('click', function () {
+    speak('Hoeveel is drie keer vier?');
+  });
+  $('voiceHelpBtn').addEventListener('click', function () {
+    $('voiceHelp').classList.toggle('hidden');
+  });
 
   /* ---------- Start ---------- */
   renderTables();
