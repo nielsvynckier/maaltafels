@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Maaltafels</title>
+  <meta name="theme-color" content="#ffd84d">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <!-- STARTSCHERM -->
+    <section id="start" class="screen">
+      <h1>Maaltafels</h1>
+      <p class="lead">Welke tafels ken je al?</p>
+      <div id="tables" class="tables" role="group" aria-label="Tafels"></div>
+      <div class="quick">
+        <button type="button" id="allBtn" class="chip">Alles</button>
+        <button type="button" id="noneBtn" class="chip">Niets</button>
+      </div>
+      <button type="button" id="startBtn" class="big-btn">Start ▶</button>
+      <p id="support" class="note"></p>
+    </section>
+
+    <!-- OEFENEN -->
+    <section id="play" class="screen hidden">
+      <header class="bar">
+        <div class="stars" aria-label="Sterren"><span class="star-icon">⭐</span><span id="starCount">0</span></div>
+        <div id="phaseLabel" class="phase"></div>
+        <button type="button" id="stopBtn" class="stop-btn">Stop</button>
+      </header>
+
+      <div id="card" class="card" role="button" tabindex="0" aria-label="Tik om de som nog eens te horen">
+        <div id="question" class="question"></div>
+        <div id="mark" class="mark" aria-live="polite"></div>
+        <div id="heard" class="heard"></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="micBtn" class="mic" aria-label="Zeg je antwoord">🎤</button>
+        <p id="status" class="status"></p>
+      </div>
+
+      <button type="button" id="kbToggle" class="link-btn">⌨️ Cijfers typen</button>
+      <div id="keypad" class="keypad hidden">
+        <div id="kbDisplay" class="kb-display"></div>
+        <div class="kb-grid">
+          <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+          <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+          <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+          <button type="button" data-k="del" aria-label="Wissen">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="ok" class="kb-ok">OK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EINDE -->
+    <section id="end" class="screen hidden">
+      <div id="confetti" class="confetti" aria-hidden="true"></div>
+      <h1 id="endTitle">Goed gedaan!</h1>
+      <div class="end-stars"><span class="star-icon big">⭐</span><span id="endStars">0</span></div>
+      <p id="endScore" class="end-score"></p>
+      <p id="endRetry" class="end-score small"></p>
+      <div id="endWrongWrap" class="end-wrong hidden">
+        <p>Deze oefenen we nog eens:</p>
+        <ul id="endWrong"></ul>
+      </div>
+      <button type="button" id="againBtn" class="big-btn">Nog eens ▶</button>
+      <button type="button" id="homeBtn" class="link-btn">Andere tafels kiezen</button>
+    </section>
+  </main>
+
+  <script src="numbers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
